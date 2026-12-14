@@ -576,7 +576,7 @@ function pdfDlg(){
  open(`<div class="dh" style="--c:#000">Baixar para imprimir</div>${X}<form class="db" id="fPdf">
  <dl class="kv"><dt>Meses</dt><dd>${!n?'Nenhum mês com datas para esses filtros':n<=4?esc(months.map(mm).join(', ')):`${esc(mm(months[0]))} a ${esc(mm(months[n-1]))} (${n} meses)`}${esc(why)}</dd>
  <dt>Filtros</dt><dd>${fs.length?esc(fs.join(' · ')):'Nenhum: todas as datas'}</dd></dl>
- <p class="hint">PDF em A4 deitado: um mês por folha, nas cores dos tipos. Os eventos destaque (★ ou com Diretoria e outros grupos destaque) saem com horário, participantes, formato e local; os demais, em uma linha. Para mudar o que sai, ajuste "Filtrar datas" antes de baixar.</p>
+ <p class="hint">PDF em A4 deitado: um mês por folha, nas cores dos tipos, com horário e formato de cada data. Os eventos destaque (★ ou com Diretoria e outros grupos destaque) mostram também os participantes. No final, os endereços das agendas presenciais. Para mudar o que sai, ajuste "Filtrar datas" antes de baixar.</p>
  <div class="row"><button class="btn pri" type="submit">Gerar PDF</button></div><div id="pOut"></div></form>`);
  const f=$('fPdf');
  f.addEventListener('submit',async ev=>{ev.preventDefault();const out=$('pOut'),b=f.querySelector('[type=submit]');
@@ -616,23 +616,23 @@ function buildPdf(months,withList,useFil){const a=months[0],z=months[months.leng
  const wrap=(s,w,max)=>{let l=doc.splitTextToSize(P(s),w);if(l.length>max){l=l.slice(0,max);l[max-1]=fit(l[max-1]+' ...',w)}return l};
  const dm=k=>pd(k).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
  /* layout de um evento num nível de detalhe: 0 completo, 1 resumido, 2 uma linha */
+ /* layout de um evento: 0 destaque completo, 1 normal, 2 uma linha */
  const block=(e,L,w)=>{const t=typ(e.type),c=rgb(t.color),sg=starG(e),rows=[];
-  doc.setFont('helvetica','bold');doc.setFontSize(L===2?6:6.3);
   const tw=w-2.4-(e.star?2.6:0);
-  if(L===2){const ico=e.mode?2.8:0;rows.push({h:3.3,draw:(x,y)=>{let tx=x+1.2;if(e.star){star(x+2.1,y+1.55,1.15);tx+=2.4}doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(255);doc.text(fit(e.title+(sg.length?' ['+sg.join('/')+']':''),tw-ico),tx,y+2.35);if(e.mode)modeIcon(e.mode,x+w-3,y+.55,WH)}});return{rows,c,h:3.3}}
-  const tl=wrap(e.title,tw,L===0?2:1);
-  rows.push({h:tl.length*2.55+.4,draw:(x,y)=>{let tx=x+1.2;if(e.star){star(x+2.1,y+1.6,1.2);tx+=2.6}doc.setFont('helvetica','bold');doc.setFontSize(6.3);doc.setTextColor(255);doc.text(tl,tx,y+2.2,{lineHeightFactor:1.15})}});
+  if(L===2){const ico=e.mode?3:0;rows.push({h:3.9,draw:(x,y)=>{let tx=x+1.2;if(e.star){star(x+2.1,y+1.85,1.15);tx+=2.4}doc.setFont('helvetica','bold');doc.setFontSize(6.1);doc.setTextColor(255);doc.text(fit(e.title,tw-ico),tx,y+2.7);if(e.mode)modeIcon(e.mode,x+w-3.1,y+.85,WH)}});return{rows,c,h:3.9}}
+  doc.setFont('helvetica','bold');doc.setFontSize(6.3);
+  const tl=wrap(e.title,tw,2);
+  rows.push({h:tl.length*2.6+.5,draw:(x,y)=>{let tx=x+1.2;if(e.star){star(x+2.1,y+1.75,1.2);tx+=2.6}doc.setFont('helvetica','bold');doc.setFontSize(6.3);doc.setTextColor(255);doc.text(tl,tx,y+2.35,{lineHeightFactor:1.18})}});
   const multi=e.end&&e.end>e.date,tm=[multi?`${dm(e.date)} a ${dm(e.end)}`:'',e.time?fT(e.time)+(e.timeEnd?' às '+fT(e.timeEnd):''):''].filter(Boolean).join(' · ');
-  doc.setFont('helvetica','normal');doc.setFontSize(5.6);
-  if(tm)rows.push({h:2.35,draw:(x,y)=>{doc.setFont('helvetica','normal');doc.setFontSize(5.6);doc.setTextColor(255);doc.text(fit(tm,w-2.4),x+1.2,y+1.9)}});
-  const g=grpNames(e);if(g.length){const pl=wrap('Part.: '+g.join(', '),w-2.4,L===0?2:1);rows.push({h:pl.length*2.3,draw:(x,y)=>{doc.setFont('helvetica',sg.length?'bold':'normal');doc.setFontSize(5.6);doc.setTextColor(255);doc.text(pl,x+1.2,y+1.9,{lineHeightFactor:1.15})}})}
-  if(e.mode){const lab=MODES[e.mode]||'';doc.setFont('helvetica','bold');doc.setFontSize(5.4);const pw=doc.getTextWidth(lab)+4.6;
-   const adr=e.mode==='presencial'&&e.address?e.address:'';doc.setFont('helvetica','normal');doc.setFontSize(5.6);
-   const al=adr?(L===0?wrap(adr,w-2.4,2):[fit(adr,w-3.6-pw)]):[];
-   const h=3.1+(L===0?al.length*2.3:0);
-   rows.push({h,draw:(x,y)=>{doc.setFillColor(255,255,255);doc.roundedRect(x+1.1,y+.3,pw,2.6,.5,.5,'F');modeIcon(e.mode,x+1.5,y+.65,c);doc.setFont('helvetica','bold');doc.setFontSize(5.4);doc.setTextColor(...c);doc.text(lab,x+4.3,y+2.15);
-    doc.setFont('helvetica','normal');doc.setFontSize(5.6);doc.setTextColor(255);if(L===0){if(al.length)doc.text(al,x+1.2,y+4.9,{lineHeightFactor:1.15})}else if(al.length)doc.text(al[0],x+pw+2.2,y+2.15)}})}
-  return{rows,c,h:rows.reduce((a,r)=>a+r.h,0)+1}};
+  if(e.mode||tm){const lab=MODES[e.mode]||'';doc.setFont('helvetica','bold');doc.setFontSize(5.4);const pw=e.mode?doc.getTextWidth(lab)+4.6:0;
+   rows.push({h:3.3,draw:(x,y)=>{let tx=x+1.2;if(e.mode){doc.setFillColor(255,255,255);doc.roundedRect(x+1.1,y+.35,pw,2.6,.5,.5,'F');modeIcon(e.mode,x+1.5,y+.7,c);doc.setFont('helvetica','bold');doc.setFontSize(5.4);doc.setTextColor(...c);doc.text(lab,x+4.3,y+2.2);tx=x+pw+2}
+    if(tm){doc.setFont('helvetica','normal');doc.setFontSize(5.6);doc.setTextColor(255);doc.text(fit(tm,x+w-1.2-tx),tx,y+2.2)}}})}
+  if(L===0){const g=e.groups.map(id=>S.groups.find(x=>x.id===id)).filter(Boolean);if(g.length){doc.setFont('helvetica','bold');doc.setFontSize(5.3);
+   const pills=[];let px=0,line=0;const maxw=w-2.2;for(const gr of g){const pw=Math.min(doc.getTextWidth(P(gr.name))+2.4,maxw);if(px&&px+pw>maxw){line++;px=0}pills.push({gr,pw,px,line});px+=pw+.8}
+   rows.push({h:(line+1)*3.1+.2,draw:(x,y)=>{doc.setFont('helvetica','bold');doc.setFontSize(5.3);for(const p of pills){const px2=x+1.1+p.px,py=y+.35+p.line*3.1;
+     if(p.gr.star){doc.setFillColor(255,255,255);doc.roundedRect(px2,py,p.pw,2.6,.5,.5,'F');doc.setTextColor(0)}else{doc.setDrawColor(255,255,255);doc.setLineWidth(.25);doc.roundedRect(px2,py,p.pw,2.6,.5,.5,'S');doc.setTextColor(255)}
+     doc.text(fit(p.gr.name,p.pw-2.2),px2+1.2,py+1.95)}}})}}
+  return{rows,c,h:rows.reduce((a,r)=>a+r.h,0)+1.3}};
  for(const d0 of months){
   if(pg)doc.addPage();const y=d0.getFullYear(),m=d0.getMonth(),lead=(d0.getDay()+6)%7,start=addD(d0,-lead),weeks=Math.ceil((lead+new Date(y,m+1,0).getDate())/7);
   head(cap(MONTHS[m])+' de '+y);const ly=legend(26.5);
@@ -644,7 +644,7 @@ function buildPdf(months,withList,useFil){const a=months[0],z=months[months.leng
    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(inM?26:180);doc.text(String(d.getDate()),x+1.6,yy+3.6);
    if(!inM)continue;const l=evs.filter(e=>on(e,k)).sort(sortEv);if(!l.length)continue;
    const avail=ch-5.4,gap=.8,bw=cw-1.6;let bl=null;
-   const lv=l.map(e=>(e.star||starG(e).length)?0:2),tot=()=>bl.reduce((a,b)=>a+b.h,0)+gap*(bl.length-1);
+   const lv=l.map(e=>(e.star||starG(e).length)?0:1),tot=()=>bl.reduce((a,b)=>a+b.h,0)+gap*(bl.length-1);
    bl=l.map((e,j)=>block(e,lv[j],bw));
    while(tot()>avail){let j=-1,best=-1;l.forEach((e,i)=>{if(lv[i]<2){const sc=bl[i].h-(e.star?4:0);if(sc>best){best=sc;j=i}}});if(j<0)break;lv[j]++;bl[j]=block(l[j],lv[j],bw)}
    if(tot()>avail)bl=null;
@@ -652,25 +652,24 @@ function buildPdf(months,withList,useFil){const a=months[0],z=months[months.leng
    let cy=yy+4.6;
    bl.forEach((b,j)=>{const e=l[j];doc.setFillColor(...b.c);doc.roundedRect(x+.8,cy,bw,b.h,.6,.6,'F');
     if(e.star){doc.setFillColor(255,168,0);doc.rect(x+.8,cy,.9,b.h,'F');doc.setDrawColor(255,168,0);doc.setLineWidth(.45);doc.roundedRect(x+.8,cy,bw,b.h,.6,.6,'S')}
-    let ry=cy+.5;for(const r of b.rows){r.draw(x+.8+(e.star?.5:0),ry);ry+=r.h}cy+=b.h+gap});
+    let ry=cy+.6;for(const r of b.rows){r.draw(x+.8+(e.star?.5:0),ry);ry+=r.h}cy+=b.h+gap});
    if(more){doc.setTextColor(115,116,118);doc.setFont('helvetica','italic');doc.setFontSize(6);doc.text(`+${more} ${more>1?'datas':'data'} neste dia (veja no site)`,x+1.4,cy+2.2)}}
   foot()}
- if(withList){const last=new Date(z.getFullYear(),z.getMonth()+1,0),A=S.from&&S.from>iso(a)?S.from:iso(a),Z=S.to&&S.to<iso(last)?S.to:iso(last);
-  const evs=S.ev.filter(e=>pass(e)&&e.date<=Z&&evEnd(e)>=A).sort((p,q)=>p.date.localeCompare(q.date)||sortEv(p,q));
-  const cols=[['Data',27],['Horário',17],['Evento',62],['Participantes',40],['Tipo',36],['Área responsável',36],['Formato e local',W-2*M-218]];
-  let y=0;const newPage=()=>{doc.addPage();head('Agenda detalhada');const ly=legend(26.5);y=ly+3;doc.setFillColor(0);doc.rect(M,y,W-2*M,6,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(7.5);let x=M;for(const[t,w]of cols){doc.text(P(t),x+1.5,y+4);x+=w}y+=6};
-  newPage();doc.setFontSize(7.2);
-  if(!evs.length){doc.setTextColor(115,116,118);doc.setFont('helvetica','normal');doc.text('Nenhuma data no período.',M,y+6)}
-  for(const e of evs){const t=typ(e.type),dt=e.end&&e.end>e.date?`${pd(e.date).toLocaleDateString('pt-BR')} a ${pd(e.end).toLocaleDateString('pt-BR')}`:fD(pd(e.date));
-   const cells=[dt,e.time?fT(e.time)+(e.timeEnd?' às '+fT(e.timeEnd):''):'Dia inteiro',e.title+(tagNames(e).length?'\n'+tagNames(e).join(' · '):''),grpNames(e).join(', ')||'A definir',t.name,areaName(e.area)||'A definir',(MODES[e.mode]||'A definir')+(e.address?'\n'+e.address:'')+(e.mode!=='presencial'&&e.link?'\n'+e.link:'')];
-   doc.setFont('helvetica','normal');doc.setFontSize(7.2);const lines=cells.map((c,i)=>doc.splitTextToSize(P(c),cols[i][1]-(i===2&&e.star?6:3)-(i===4?2:0)));const h=Math.max(...lines.map(l=>l.length))*3.1+2.6;
-   if(y+h>H-12){foot();newPage();doc.setFontSize(7.2)}
-   if(e.star){doc.setFillColor(255,246,224);doc.rect(M,y,W-2*M,h,'F')}
-   doc.setDrawColor(217,217,218);doc.setLineWidth(.2);doc.line(M,y+h,W-M,y+h);let x=M;
-   lines.forEach((l,i)=>{let ox=1.5;if(i===4){doc.setFillColor(...rgb(t.color));doc.rect(x,y+1,1.4,h-2,'F');ox=2.8}if(i===2&&e.star){star(x+2.6,y+2.6,1.5);ox=4.8}
-    doc.setFont('helvetica',i===2||(i===3&&e.star)?'bold':'normal');doc.setTextColor(26);doc.text(l,x+ox,y+3.6);x+=cols[i][1]});
-   y+=h}
-  foot()}
+ {const last=new Date(z.getFullYear(),z.getMonth()+1,0),A=S.from&&S.from>iso(a)?S.from:iso(a),Z=S.to&&S.to<iso(last)?S.to:iso(last),ms=new Set(months.map(mk));
+  const evs=S.ev.filter(e=>pass(e)&&e.mode==='presencial'&&e.address&&e.date<=Z&&evEnd(e)>=A&&[...ms].some(k=>e.date.slice(0,7)<=k&&evEnd(e).slice(0,7)>=k)).sort((p,q)=>p.date.localeCompare(q.date)||sortEv(p,q));
+  if(evs.length){const cols=[['Data',34],['Horário',22],['Evento',86],['Endereço',W-2*M-142]];let y=0;
+   const newPage=()=>{doc.addPage();head('Locais das agendas presenciais');y=26;doc.setFillColor(0);doc.rect(M,y,W-2*M,6,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(7.5);let x=M;for(const[t,w]of cols){doc.text(P(t),x+1.5,y+4);x+=w}y+=6};
+   newPage();
+   for(const e of evs){const t=typ(e.type),dt=e.end&&e.end>e.date?`${brD(e.date)} a ${brD(e.end)}`:fD(pd(e.date));
+    const cells=[dt,e.time?fT(e.time)+(e.timeEnd?' às '+fT(e.timeEnd):''):'Dia inteiro',e.title,e.address];
+    doc.setFont('helvetica','normal');doc.setFontSize(7.4);const lines=cells.map((c,i)=>doc.splitTextToSize(P(c),cols[i][1]-(i===2?(e.star?7.5:5):3)));const h=Math.max(...lines.map(l=>l.length))*3.2+2.8;
+    if(y+h>H-12){foot();newPage()}
+    if(e.star){doc.setFillColor(255,246,224);doc.rect(M,y,W-2*M,h,'F')}
+    doc.setDrawColor(217,217,218);doc.setLineWidth(.2);doc.line(M,y+h,W-M,y+h);let x=M;
+    lines.forEach((l,i)=>{let ox=1.5;if(i===2){doc.setFillColor(...rgb(t.color));doc.rect(x,y+1,1.4,h-2,'F');ox=3;if(e.star){star(x+4.4,y+2.7,1.4);ox=6}}
+     doc.setFont('helvetica',i===2?'bold':'normal');doc.setFontSize(7.4);doc.setTextColor(26);doc.text(l,x+ox,y+3.8);x+=cols[i][1]});
+    y+=h}
+   foot()}}
  return doc.output('blob');
 }
 
