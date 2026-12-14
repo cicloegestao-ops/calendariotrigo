@@ -576,7 +576,7 @@ function pdfDlg(){
  open(`<div class="dh" style="--c:#000">Baixar para imprimir</div>${X}<form class="db" id="fPdf">
  <dl class="kv"><dt>Meses</dt><dd>${!n?'Nenhum mês com datas para esses filtros':n<=4?esc(months.map(mm).join(', ')):`${esc(mm(months[0]))} a ${esc(mm(months[n-1]))} (${n} meses)`}${esc(why)}</dd>
  <dt>Filtros</dt><dd>${fs.length?esc(fs.join(' · ')):'Nenhum: todas as datas'}</dd></dl>
- <p class="hint">PDF em A4 deitado: um mês por folha, nas cores dos tipos, com horário, participantes, formato e local de cada data. Para mudar o que sai, ajuste "Filtrar datas" antes de baixar.</p>
+ <p class="hint">PDF em A4 deitado: um mês por folha, nas cores dos tipos. Os eventos destaque (★ ou com Diretoria e outros grupos destaque) saem com horário, participantes, formato e local; os demais, em uma linha. Para mudar o que sai, ajuste "Filtrar datas" antes de baixar.</p>
  <div class="row"><button class="btn pri" type="submit">Gerar PDF</button></div><div id="pOut"></div></form>`);
  const f=$('fPdf');
  f.addEventListener('submit',async ev=>{ev.preventDefault();const out=$('pOut'),b=f.querySelector('[type=submit]');
@@ -644,7 +644,7 @@ function buildPdf(months,withList,useFil){const a=months[0],z=months[months.leng
    doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(inM?26:180);doc.text(String(d.getDate()),x+1.6,yy+3.6);
    if(!inM)continue;const l=evs.filter(e=>on(e,k)).sort(sortEv);if(!l.length)continue;
    const avail=ch-5.4,gap=.8,bw=cw-1.6;let bl=null;
-   const lv=l.map(()=>0),tot=()=>bl.reduce((a,b)=>a+b.h,0)+gap*(bl.length-1);
+   const lv=l.map(e=>(e.star||starG(e).length)?0:2),tot=()=>bl.reduce((a,b)=>a+b.h,0)+gap*(bl.length-1);
    bl=l.map((e,j)=>block(e,lv[j],bw));
    while(tot()>avail){let j=-1,best=-1;l.forEach((e,i)=>{if(lv[i]<2){const sc=bl[i].h-(e.star?4:0);if(sc>best){best=sc;j=i}}});if(j<0)break;lv[j]++;bl[j]=block(l[j],lv[j],bw)}
    if(tot()>avail)bl=null;
