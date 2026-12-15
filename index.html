@@ -230,6 +230,16 @@ fieldset legend{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:5
 <style>.foot{padding-top:8px;padding-bottom:28px;text-align:center}.foot button{border:0;background:none;color:var(--mute);opacity:.6;font-size:12px;padding:8px}.foot button:hover{opacity:1}</style>
 <footer class="wrap foot"><button id="bAdmin" type="button">Acesso restrito</button></footer>
 <style>
+.rci{display:inline-flex;flex:none;opacity:.95;margin-top:1px}
+.tg.rc{background:none;border:1px solid var(--ink);gap:4px}
+.rec{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:10px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px}
+.rrow button{border:1px solid var(--line);background:none;border-radius:8px;font-size:18px;color:var(--mute)}
+.recbox{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.recbox b{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+.recl{display:flex;flex-wrap:wrap;gap:6px}
+.rd{min-height:34px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 12px;font-size:13px;font-weight:600;color:var(--ink)}
+.rd.cur{background:#000;color:#fff;border-color:#000}
 .ftog,.mlist{display:none}
 @media(max-width:760px){
  .wrap{padding:0 14px}
@@ -324,6 +334,7 @@ const TAGS0=[{id:'obrigatoria',name:'Presença obrigatória'},{id:'inscricao',na
 const DOW=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 const MODES={presencial:'Presencial',online:'Online'};
 const PIN='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+const REC='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg>';
 const SCR='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
 const now=new Date(),MINY=2026,MAXY=Math.max(2030,now.getFullYear()+3);
 const S={ev:[],types:TYPES0,groups:GROUPS0,areas:AREAS0,tags:TAGS0,cfg:null,view:innerWidth<760?'lista':'mes',cur:new Date(Math.min(MAXY,Math.max(MINY,now.getFullYear())),now.getMonth(),1),F:[],fT:new Set(),fG:new Set(),area:'',tag:'',mode:'',q:'',star:false,from:'',to:'',admin:false,review:false,db:null,dl:null,canWrite:null,loaded:false};
@@ -347,6 +358,7 @@ const tagNames=e=>e.tags.map(g=>(S.tags.find(x=>x.id===g)||{}).name).filter(Bool
 const evEnd=e=>e.end&&e.end>e.date?e.end:e.date;
 const on=(e,k)=>e.date<=k&&k<=evEnd(e);
 const byId=id=>S.ev.find(e=>e.id===id);
+const seriesOf=e=>e&&e.series?S.ev.filter(x=>x.series===e.series).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')):[];
 const icon=m=>m==='presencial'?PIN:m==='online'?SCR:m==='hibrido'?PIN+SCR:'';
 const fT=t=>t?t.replace(':','h'):'';
 const fD=d=>d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
@@ -416,7 +428,7 @@ function render(){
  $('view').innerHTML=S.view==='mes'?rMonth():S.view==='lista'?rList():rYear();
 }
 function chip(e,k){const t=typ(e.type),g=grpNames(e);
- return `<div role="button" tabindex="0" class="chip${e.star?' hi':''}${S.admin&&e.review?' rev':''}" style="--c:${col(t.color)}" data-id="${esc(e.id)}" data-day="${k}"${S.admin?' draggable="true"':''} title="${esc(t.name+' · '+e.title+(g.length?' · Participantes: '+g.join(', '):''))}"><span class="r1">${e.star?'<span class="s" aria-label="Destaque">★</span>':''}<span class="t">${e.time?'<b>'+esc(fT(e.time))+'</b> ':''}${esc(e.title)}</span></span>${e.mode||starG(e).length?`<span class="r2">${e.mode?`<span class="md2">${icon(e.mode)}${esc(MODES[e.mode]||'')}</span>`:''}${starG(e).map(n=>`<span class="dir">${esc(n)}</span>`).join('')}</span>`:''}</div>`}
+ return `<div role="button" tabindex="0" class="chip${e.star?' hi':''}${S.admin&&e.review?' rev':''}" style="--c:${col(t.color)}" data-id="${esc(e.id)}" data-day="${k}"${S.admin?' draggable="true"':''} title="${esc(t.name+' · '+e.title+(g.length?' · Participantes: '+g.join(', '):''))}"><span class="r1">${e.star?'<span class="s" aria-label="Destaque">★</span>':''}<span class="t">${e.time?'<b>'+esc(fT(e.time))+'</b> ':''}${esc(e.title)}</span>${seriesOf(e).length>1?'<span class="rci" title="Evento recorrente">'+REC+'</span>':''}</span>${e.mode||starG(e).length?`<span class="r2">${e.mode?`<span class="md2">${icon(e.mode)}${esc(MODES[e.mode]||'')}</span>`:''}${starG(e).map(n=>`<span class="dir">${esc(n)}</span>`).join('')}</span>`:''}</div>`}
 function grid(y,m,evs){
  const first=new Date(y,m,1),lead=(first.getDay()+6)%7,start=addD(first,-lead),weeks=Math.ceil((lead+new Date(y,m+1,0).getDate())/7),t=iso(new Date());
  let h='<div class="month">'+DOW.map(d=>`<div class="dow">${d}</div>`).join('');
@@ -431,7 +443,7 @@ function hitBar(){if(!hasFilter())return'';const h=hits(),cur=mk(S.cur);
 function rMonth(){const y=S.cur.getFullYear(),m=S.cur.getMonth();
  return hitBar()+grid(y,m,S.ev.filter(match))+`<div class="mlist"><h3 class="mh" style="text-transform:none">Datas de ${MONTHS[m]}</h3>${listHTML(iso(new Date(y,m,1)),iso(new Date(y,m+1,0)),false)}</div>`}
 function tagRow(e,big){const t=typ(e.type),g=grpNames(e),a=areaName(e.area);
- return `<div class="tags">${e.star?'<span class="tg hi">★ Destaque</span>':''}<span class="tg p">Participantes: <b>${g.length?esc(g.join(', ')):'a definir'}</b></span><span class="tg ty" style="--c:${col(t.color)}">${esc(t.name)}</span><span class="tg">Responsável: ${esc(a||'a definir')}</span>${tagNames(e).map(n=>`<span class="tg et">${esc(n)}</span>`).join('')}</div>`}
+ return `<div class="tags">${e.star?'<span class="tg hi">★ Destaque</span>':''}<span class="tg p">Participantes: <b>${g.length?esc(g.join(', ')):'a definir'}</b></span><span class="tg ty" style="--c:${col(t.color)}">${esc(t.name)}</span><span class="tg">Responsável: ${esc(a||'a definir')}</span>${seriesOf(e).length>1?`<span class="tg rc">${REC} Recorrente · ${seriesOf(e).length} datas</span>`:''}${tagNames(e).map(n=>`<span class="tg et">${esc(n)}</span>`).join('')}</div>`}
 function card(e){const t=typ(e.type);
  return `<article class="card${e.star?' hi':''}${S.admin&&e.review?' rev':''}" style="--c:${col(t.color)}"><button type="button" class="cbody" data-id="${esc(e.id)}">${tagRow(e)}<h3>${e.star?'<span class="star">★</span> ':''}${esc(e.title)}</h3><p class="meta"><span>${esc(when(e))}</span><span>${icon(e.mode)}${esc(MODES[e.mode]||'Formato a definir')}${e.address?' · '+esc(e.address):''}</span></p></button><button type="button" class="btn sm" data-sub="${esc(e.id)}">Me avise</button></article>`}
 function rList(){
@@ -471,8 +483,9 @@ function detail(id){const e=byId(id);if(!e)return;const t=typ(e.type),link=/^htt
  ${e.desc?`<dt>Detalhes</dt><dd>${esc(e.desc).replace(/\n/g,'<br>')}</dd>`:''}
  ${S.admin?`<dt>E-mails convidados</dt><dd>${ps.length?esc(ps.join('; ')):'Nenhum e-mail incluído'}</dd>`:''}
  ${S.admin&&e.review?'<dt>Atenção</dt><dd>Importada da planilha: confira tipo, participantes, área e formato e salve.</dd>':''}</dl>
- <div class="row"><button type="button" class="btn pri" data-sub="${esc(e.id)}">Me avise por e-mail</button><a class="btn" href="${esc(outlook(e,false))}" target="_blank" rel="noopener">Abrir no Outlook web</a></div>
- ${S.admin?`<div class="row adm"><button type="button" class="btn sm" data-edit="${esc(e.id)}">Editar</button><button type="button" class="btn sm" data-dup="${esc(e.id)}">Duplicar</button>${ps.length?`<a class="btn sm" href="${esc(outlook(e,true))}" target="_blank" rel="noopener">Convidar pelo Outlook web</a><button type="button" class="btn sm" data-inv="${esc(e.id)}">Baixar convite com e-mails</button><button type="button" class="btn sm" data-copy="${esc(e.id)}">Copiar e-mails</button>`:''}<button type="button" class="btn sm danger" data-del="${esc(e.id)}">Excluir</button></div><p id="admMsg" class="hint"></p>`:''}
+ ${(()=>{const sr=seriesOf(e);return sr.length>1?`<div class="recbox"><b>${REC} Recorrência · ${sr.length} datas</b><div class="recl">${sr.map(x=>`<button type="button" class="rd${x.id===e.id?' cur':''}" data-id="${esc(x.id)}"${x.id===e.id?' aria-current="true"':''}>${esc(fD(pd(x.date)))}${x.time?' · '+esc(fT(x.time)):''}</button>`).join('')}</div></div>`:''})()}
+ <div class="row"><button type="button" class="btn pri" data-sub="${esc(e.id)}">Me avise por e-mail</button>${seriesOf(e).length>1?`<button type="button" class="btn" data-suball="${esc(e.series)}">Me avise de todas as datas</button>`:''}<a class="btn" href="${esc(outlook(e,false))}" target="_blank" rel="noopener">Abrir no Outlook web</a></div>
+ ${S.admin?`<div class="row adm"><button type="button" class="btn sm" data-edit="${esc(e.id)}">Editar</button><button type="button" class="btn sm" data-dup="${esc(e.id)}">Duplicar</button>${ps.length?`<a class="btn sm" href="${esc(outlook(e,true))}" target="_blank" rel="noopener">Convidar pelo Outlook web</a><button type="button" class="btn sm" data-inv="${esc(e.id)}">Baixar convite com e-mails</button><button type="button" class="btn sm" data-copy="${esc(e.id)}">Copiar e-mails</button>`:''}<button type="button" class="btn sm danger" data-del="${esc(e.id)}">${seriesOf(e).length>1?'Excluir esta data':'Excluir'}</button>${seriesOf(e).length>1?`<button type="button" class="btn sm danger" data-delall="${esc(e.series)}">Excluir todas (${seriesOf(e).length})</button>`:''}</div><p id="admMsg" class="hint"></p>`:''}
  </div>`)}
 function dayList(k){const l=S.ev.filter(e=>match(e)&&on(e,k)).sort(sortEv);
  open(`<div class="dh" style="--c:#000">${esc(fD(pd(k)))}</div>${X}<div class="db">${l.length?'<div class="items">'+l.map(card).join('')+'</div>':'<p class="hint">Nenhuma data neste dia.</p>'}${S.admin?`<div class="row"><button type="button" class="btn" data-new="${k}">+ Nova data neste dia</button></div>`:''}</div>`)}
@@ -540,10 +553,17 @@ function setAdmin(v){S.admin=v;S.review=false;$('adminBar').hidden=!v;$('bAdmin'
  const p=$('perm');p.hidden=!(v&&S.isAdm===false);p.textContent='Este e-mail entrou, mas não está na lista de administradores. Peça para incluí-lo em "admins" no Firebase.';render()}
 function parseMails(s){return[...new Set(String(s||'').split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean))]}
 const REQ='<span class="req" aria-hidden="true">*</span>';
+const recRow=(sid,dt)=>`<div class="rrow" data-sid="${esc(sid||'')}"><input type="date" value="${esc(dt||'')}" aria-label="Data da recorrência"><button type="button" data-rrm aria-label="Remover data">×</button></div>`;
 function form(e,isNew){e=e||{};const gs=arr(e.groups),ts=arr(e.tags),aid=areaId(e.area||''),starGroups=S.groups.filter(g=>g.star).map(g=>g.id);
  open(`<div class="dh" style="--c:#000">${isNew?'Nova data':'Editar data'}<small>Campos com * são obrigatórios.</small></div>${X}<form class="db" id="fEv" novalidate>
  <label>Título ${REQ}<input name="title" required maxlength="140" value="${esc(e.title)}"></label>
  <div class="g2"><label>Data ${REQ}<input type="date" name="date" required value="${esc(e.date)}"></label><label>Até <small>(se durar mais de um dia)</small><input type="date" name="end" value="${esc(e.end)}"></label></div>
+ ${(()=>{const oth=e.series&&!isNew?seriesOf(e).filter(x=>x.id!==e.id):[];const on=oth.length>0;
+  return `<label class="ck"><input type="checkbox" name="rec"${on?' checked':''}> ${REC} Evento recorrente <small>(acontece em outras datas)</small></label>
+ <div id="wRec" class="rec"${on?'':' hidden'}><p class="hint">Outras datas em que este evento acontece. A data principal é a do campo "Data" acima.</p>
+ <div id="recList">${oth.map(x=>recRow(x.id,x.date)).join('')}</div>
+ <div class="row"><button type="button" class="btn sm" data-radd="">+ Adicionar data</button><button type="button" class="btn sm" data-radd="7">+7 dias</button><button type="button" class="btn sm" data-radd="14">+14 dias</button><button type="button" class="btn sm" data-radd="m">+1 mês</button></div>
+ ${on?`<fieldset><legend>Aplicar as alterações de título, horário e categorias</legend><label class="opt"><input type="radio" name="scope" value="all" checked> Em todas as datas</label><label class="opt"><input type="radio" name="scope" value="one"> Só nesta data</label></fieldset>`:''}</div>`})()}
  <div class="g2"><label>Início <small>(vazio = dia inteiro)</small><input type="time" name="time" value="${esc(e.time)}"></label><label>Término<input type="time" name="timeEnd" value="${esc(e.timeEnd)}"></label></div>
  <fieldset><legend>Tipo de agenda ${REQ} <small>(define a cor no calendário)</small></legend>${S.types.map(t=>`<label class="opt" style="--c:${col(t.color)}"><input type="radio" name="type" value="${esc(t.id)}"${t.id===e.type?' checked':''}><i></i>${esc(t.name)}</label>`).join('')}</fieldset>
  <fieldset><legend>Participantes ${REQ} <small>(marque todos que participam)</small></legend>${S.groups.map(g=>`<label class="opt"><input type="checkbox" name="groups" value="${esc(g.id)}"${gs.includes(g.id)?' checked':''}>${g.star?'<span class="star">★</span>':''}${esc(g.name)}</label>`).join('')}</fieldset>
@@ -559,7 +579,12 @@ function form(e,isNew){e=e||{};const gs=arr(e.groups),ts=arr(e.tags),aid=areaId(
  <div class="row"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
  const f=$('fEv'),val=n=>{const x=f.querySelector(`[name="${n}"]:checked`);return x?x.value:''},all=n=>[...f.querySelectorAll(`[name="${n}"]:checked`)].map(x=>x.value);
  let starTouched=!isNew;
- const sync=()=>{const m=val('mode');$('wAddr').hidden=m!=='presencial';$('wLink').hidden=m!=='online'};sync();
+ const sync=()=>{const m=val('mode');$('wAddr').hidden=m!=='presencial';$('wLink').hidden=m!=='online';$('wRec').hidden=!f.rec.checked};sync();
+ f.addEventListener('click',ev=>{const a=ev.target.closest('[data-radd]'),r=ev.target.closest('[data-rrm]');
+  if(r){r.closest('.rrow').remove();return}
+  if(a){const k=a.dataset.radd,ds=[f.date.value,...[...$('recList').querySelectorAll('input')].map(i=>i.value)].filter(okDate).sort(),last=ds[ds.length-1];let nd='';
+   if(k&&last){const b=pd(last);nd=iso(k==='m'?new Date(b.getFullYear(),b.getMonth()+1,b.getDate()):addD(b,+k))}
+   $('recList').insertAdjacentHTML('beforeend',recRow('',nd));if(!nd)$('recList').lastElementChild.querySelector('input').focus()}});
  f.addEventListener('change',ev=>{sync();if(ev.target.name==='star')starTouched=true;if(ev.target.name==='groups'&&!starTouched)f.star.checked=all('groups').some(g=>starGroups.includes(g))});
  f.addEventListener('submit',async ev=>{ev.preventDefault();const g=n=>f[n].value.trim(),err=$('fErr');
   const d={title:g('title'),date:g('date'),end:g('end'),time:g('time'),timeEnd:g('timeEnd'),type:val('type'),groups:all('groups'),star:f.star.checked,area:f.area.value,tags:all('tags'),mode:val('mode'),address:g('address'),link:g('link'),desc:g('desc'),participants:parseMails(g('participants')),review:false,updatedAt:new Date().toISOString()};
@@ -575,9 +600,24 @@ function form(e,isNew){e=e||{};const gs=arr(e.groups),ts=arr(e.tags),aid=areaId(
   if(d.mode==='presencial'&&!d.address)return fail('Informe o endereço.');if(!d.mode){d.address='';d.link=''}
   if(d.link&&!/^https:\/\//i.test(d.link))return fail('O link precisa começar com https://');
   const bad=d.participants.filter(m=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m));if(bad.length)return fail('E-mail inválido: '+bad.join(', '));
-  const id=isNew?'ev-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6):e.id;
+  const nid=()=>'ev-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const id=isNew?nid():e.id,recOn=f.rec.checked;
+  const seen=new Set([d.date]),others=recOn?[...$('recList').querySelectorAll('.rrow')].map(r=>({sid:r.dataset.sid,date:r.querySelector('input').value})).filter(o=>okDate(o.date)&&!seen.has(o.date)&&seen.add(o.date)):[];
+  if(recOn&&[...$('recList').querySelectorAll('.rrow input')].some(i=>i.value&&!okDate(i.value)))return fail('Confira as datas da recorrência.');
+  const dur=d.end?diff(d.date,d.end):0,at=dt=>({date:dt,end:dur?iso(addD(pd(dt),dur)):''});
+  d.series=recOn&&others.length?(e.series&&!isNew?e.series:'s-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)):'';
+  const scope=f.scope?f.scope.value:'all',ref=x=>S.db.doc('events/'+x);
   f.querySelector('[type=submit]').disabled=true;
-  try{await S.db.doc('events/'+id).set(d);close();toast(isNew?'Data incluída.':'Data atualizada.');S.cur=new Date(pd(d.date).getFullYear(),pd(d.date).getMonth(),1);render()}
+  try{const batch=S.db.batch();batch.set(ref(id),d);
+   if(e.series&&!isNew){const keep=new Set(others.filter(o=>o.sid).map(o=>o.sid));
+    for(const x of seriesOf(e))if(x.id!==e.id&&!keep.has(x.id)){if(recOn)batch.delete(ref(x.id))}}
+   let added=0;for(const o of others){const x=o.sid&&byId(o.sid);
+    if(x){if(scope==='all')batch.set(ref(x.id),{...d,...at(o.date)});
+     else if(x.date!==o.date){const dd=x.end&&x.end>x.date?diff(x.date,x.end):0;batch.update(ref(x.id),{date:o.date,end:dd?iso(addD(pd(o.date),dd)):'',updatedAt:d.updatedAt})}}
+    else{batch.set(ref(nid()+added),{...d,...at(o.date)});added++}}
+   await batch.commit();close();
+   toast(others.length?`${isNew?'Data incluída':'Data atualizada'} com ${others.length+1} datas na recorrência.`:(isNew?'Data incluída.':'Data atualizada.'));
+   S.cur=new Date(pd(d.date).getFullYear(),pd(d.date).getMonth(),1);render()}
   catch(x){f.querySelector('[type=submit]').disabled=false;fail(failMsg(x))}})}
 function failMsg(x){const c=String(x&&x.code||'');return /permission-denied|unauthenticated/.test(c)?'Sem permissão para salvar. Confira se seu e-mail está na lista de administradores.':/resource-exhausted/.test(c)?'O limite gratuito do banco foi atingido hoje. Tente amanhã ou fale com a TI.':'Não foi possível salvar agora. Confira a internet e tente de novo.'}
 async function move(id,from,to){const e=byId(id),n=diff(from,to);if(!e||!n)return;
@@ -737,10 +777,12 @@ document.addEventListener('click',e=>{const t=e.target;if(t.closest('dialog form
  if(n=t.closest('[data-frm]')){const k=n.dataset.frm;S.F=S.F.filter(x=>x!==k);clearKey(k);renderFilters();autoJump();render();return}
  if(t.closest('#fClear')){S.F.forEach(clearKey);S.F=[];renderFilters();render();return}
  if(n=t.closest('[data-month]')){S.cur=new Date(S.cur.getFullYear(),+n.dataset.month,1);S.view='mes';render();return}
+ if(n=t.closest('[data-suball]')){subDlg(S.ev.filter(x=>x.series===n.dataset.suball).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>x.id));return}
+ if(n=t.closest('[data-delall]')){const sr=S.ev.filter(x=>x.series===n.dataset.delall);if(n.dataset.sure){const b=S.db.batch();sr.forEach(x=>b.delete(S.db.doc('events/'+x.id)));b.commit().then(()=>{close();toast(`${sr.length} datas excluídas.`)},x=>{$('admMsg').textContent=failMsg(x)})}else{n.dataset.sure='1';n.textContent=`Confirmar: excluir as ${sr.length} datas`}return}
  if(n=t.closest('[data-sub]')){subDlg([n.dataset.sub]);return}
  if(n=t.closest('[data-new]')){if(S.admin)form({date:n.dataset.new},true);return}
  if(n=t.closest('[data-edit]')){form(byId(n.dataset.edit),false);return}
- if(n=t.closest('[data-dup]')){const o=byId(n.dataset.dup);form({...o,title:o.title+' (cópia)'},true);return}
+ if(n=t.closest('[data-dup]')){const o=byId(n.dataset.dup);form({...o,title:o.title+' (cópia)',series:''},true);return}
  if(n=t.closest('[data-del]')){if(n.dataset.sure){const id=n.dataset.del;S.db.doc('events/'+id).delete().then(()=>{close();toast('Data excluída.')},x=>{$('admMsg').textContent=failMsg(x)})}else{n.dataset.sure='1';n.textContent='Confirmar exclusão'}return}
  if(n=t.closest('[data-inv]')){const ev=byId(n.dataset.inv);save(`convite-${slug(ev.title)}.ics`,ics([ev],{att:ev.participants||[],rem:false}),null).then(ok=>{if(ok)$('admMsg').textContent='Convite baixado. Abra no Outlook e envie aos convidados.'});return}
  if(n=t.closest('[data-copy]')){const ev=byId(n.dataset.copy);navigator.clipboard.writeText((ev.participants||[]).join('; ')).then(()=>$('admMsg').textContent='E-mails copiados.',()=>$('admMsg').textContent=(ev.participants||[]).join('; '));return}
@@ -805,7 +847,7 @@ const clean=(l,f)=>Array.isArray(l)?l.filter(x=>x&&x.id).map(f):null;
   renderFilters();render()},()=>{});
  db.doc('config/seed').onSnapshot(s=>{S.seedVer=s.exists?String((s.data()||{}).version||''):'';S.seedLoaded=true;syncImp()},()=>{S.seedLoaded=true;syncImp()});
  db.collection('events').onSnapshot({includeMetadataChanges:false},s=>{
-  S.ev=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,title:String(x.title||'Sem título'),date:String(x.date||''),end:String(x.end||''),time:String(x.time||''),timeEnd:String(x.timeEnd||''),type:String(x.type||''),groups:arr(x.groups),star:!!x.star,area:String(x.area||''),tags:arr(x.tags),mode:String(x.mode||''),address:String(x.address||''),link:String(x.link||''),desc:String(x.desc||''),participants:arr(x.participants),review:!!x.review}});
+  S.ev=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,title:String(x.title||'Sem título'),date:String(x.date||''),end:String(x.end||''),time:String(x.time||''),timeEnd:String(x.timeEnd||''),type:String(x.type||''),groups:arr(x.groups),star:!!x.star,area:String(x.area||''),tags:arr(x.tags),mode:String(x.mode||''),address:String(x.address||''),link:String(x.link||''),desc:String(x.desc||''),participants:arr(x.participants),review:!!x.review,series:String(x.series||'')}});
   if(!s.metadata.fromCache){S.loaded=true;clearTimeout(timer);setStatus(S.ev.length?'':'Nenhuma data cadastrada ainda.')}
   else if(first&&!S.ev.length)setStatus('Carregando datas…');
   first=false;syncImp();render();
