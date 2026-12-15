@@ -107,7 +107,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
   </div>
 </section>
 <section class="wrap filt"><div class="fbox">
-  <div class="fhead"><h2>Filtrar datas</h2><div id="fAdd" class="fadd"></div><button id="fClear" type="button" class="lnk" hidden>Limpar filtros</button></div>
+  <div class="fhead"><h2>Filtrar datas</h2><button id="fTog" class="ftog" type="button" aria-expanded="false" aria-controls="fAdd fBody">Filtrar datas<span id="fCount"></span><b aria-hidden="true">▾</b></button><div id="fAdd" class="fadd"></div><button id="fClear" type="button" class="lnk" hidden>Limpar filtros</button></div>
   <div id="fBody" class="fbody"></div>
 </div></section>
 
@@ -229,6 +229,55 @@ fieldset legend{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:5
 </style>
 <style>.foot{padding-top:8px;padding-bottom:28px;text-align:center}.foot button{border:0;background:none;color:var(--mute);opacity:.6;font-size:12px;padding:8px}.foot button:hover{opacity:1}</style>
 <footer class="wrap foot"><button id="bAdmin" type="button">Acesso restrito</button></footer>
+<style>
+.ftog,.mlist{display:none}
+@media(max-width:760px){
+ .wrap{padding:0 14px}
+ .top{padding-top:16px;padding-bottom:12px;gap:12px}
+ .brand{gap:16px}.lg{height:22px}.brand h1{font-size:25px;padding-bottom:5px;background-size:44px 3px}
+ .actions{width:100%}.actions .btn{width:100%;justify-content:center}
+ .adminbar .wrap{gap:6px}.adminbar .wrap>span:not(.perm){display:none}.adminbar button{min-height:40px;padding:0 10px;font-size:12.5px}
+ .bar{gap:10px;padding-bottom:10px}
+ .nav{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+ .nav button{padding:0;justify-content:center;min-height:44px}.nav button span{display:none}.nav button b{font-size:24px}
+ .nav h2{font-size:22px;min-width:0}
+ .seg{width:100%}.seg button{flex:1;padding:0 8px;min-height:44px}
+ .filt{padding-bottom:12px}.fbox{padding:0;gap:0}
+ .fhead{gap:0}.fhead h2{display:none}
+ .ftog{display:flex;align-items:center;gap:6px;width:100%;min-height:48px;padding:0 14px;border:0;background:none;font-weight:700;font-size:15px;text-align:left}
+ .ftog span{color:var(--acc)}.ftog b{margin-left:auto;font-size:14px;transition:transform .2s}
+ .fbox.open .ftog b{transform:rotate(180deg)}
+ .fbox:not(.open) .fadd,.fbox:not(.open) .fbody,.fbox:not(.open) .lnk{display:none}
+ .fbox.open{padding-bottom:12px}
+ .fadd{padding:0 14px 10px;width:100%}.fadd button{min-height:38px}
+ .lnk{margin:0 14px 8px auto}
+ .fbody{padding:0 14px}
+ .fb{grid-template-columns:minmax(0,1fr) 36px;gap:8px}.fb>.fc{grid-column:1/-1;grid-row:2}
+ .fc input[type=search],.fc select{width:100%}
+ .ck2{min-height:36px;font-size:13px}
+ .hits{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.hits>*{flex:none}
+ .month{border-radius:10px}
+ .cell{min-height:56px;padding:3px;gap:2px}.dow{padding:6px 2px;font-size:10px;text-align:center;letter-spacing:0}
+ .ch{justify-content:center}.dn{width:24px;height:24px;font-size:12px}
+ .evs{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:3px}
+ .chip{width:9px!important;height:9px;padding:0!important;border-radius:50%!important;border:0!important;box-shadow:none;flex:none}
+ .chip>*,.chip .r1,.chip .r2{display:none!important}
+ .chip.hi{box-shadow:0 0 0 2px var(--acc)!important}
+ .more{font-size:10px;padding:0;width:100%;text-align:center}
+ .mlist{display:block;margin-top:18px}
+ .yr{gap:20px}.ymh{margin-bottom:6px}.ymh h3{font-size:22px}
+ .day{grid-template-columns:46px minmax(0,1fr);gap:10px;padding:12px 0}.dd b{font-size:26px}.dd span{font-size:11px}
+ .card{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
+ .card>.btn{align-self:flex-start}
+ .cbody h3{font-size:17px}.tg{font-size:11.5px}
+ .meta{font-size:13px}
+ dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:12px}
+ .db{padding:16px}.db h2{font-size:22px}
+ .dh{padding:12px 56px 12px 16px}
+ .row>.btn{flex:1 1 auto;justify-content:center}
+ .toast{bottom:12px;width:calc(100vw - 24px)}
+}
+</style>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div id="toast" class="toast" hidden></div>
 
@@ -331,7 +380,7 @@ const periodTxt=()=>S.from&&S.to?`${brD(S.from)} a ${brD(S.to)}`:S.from?`a parti
 const FILTERS=[['tipo','Tipo de agenda'],['part','Participantes'],['area','Área responsável'],['periodo','Período'],['formato','Formato'],['etiqueta','Etiqueta'],['busca','Busca por texto'],['destaque','★ Só destaques']];
 function renderFilters(){
  $('fAdd').innerHTML=FILTERS.filter(([k])=>!S.F.includes(k)&&(k!=='etiqueta'||S.tags.length)).map(([k,l])=>`<button type="button" data-fadd="${k}">+ ${esc(l)}</button>`).join('');
- $('fClear').hidden=!S.F.length;
+ $('fClear').hidden=!S.F.length;$('fCount').textContent=S.F.length?` (${S.F.length})`:'';
  const chk=(list,set,kind,color)=>list.map(x=>`<label class="ck2"><input type="checkbox" data-f="${kind}" value="${esc(x.id)}"${set.has(x.id)?' checked':''}>${color?`<i style="--c:${col(x.color)}"></i>`:''}${x.star?'<span class="star">★</span>':''}${esc(x.name)}</label>`).join('');
  const ctl={tipo:()=>chk(S.types,S.fT,'tipo',true),part:()=>chk(S.groups,S.fG,'part',false),
   area:()=>`<select data-f="area">${opts(S.areas,S.area,'Escolha a área')}</select>`,
@@ -379,14 +428,17 @@ function grid(y,m,evs){
 function hitBar(){if(!hasFilter())return'';const h=hits(),cur=mk(S.cur);
  if(!h.size)return '<div class="hits">Nenhuma data com os filtros escolhidos.</div>';
  return `<div class="hits"><span>Datas encontradas em:</span>${[...h].map(([k,n])=>`<button type="button" data-goto="${k}" aria-current="${k===cur}">${mlab(k)} · ${n}</button>`).join('')}</div>`}
-function rMonth(){return hitBar()+grid(S.cur.getFullYear(),S.cur.getMonth(),S.ev.filter(match))}
+function rMonth(){const y=S.cur.getFullYear(),m=S.cur.getMonth();
+ return hitBar()+grid(y,m,S.ev.filter(match))+`<div class="mlist"><h3 class="mh" style="text-transform:none">Datas de ${MONTHS[m]}</h3>${listHTML(iso(new Date(y,m,1)),iso(new Date(y,m+1,0)),false)}</div>`}
 function tagRow(e,big){const t=typ(e.type),g=grpNames(e),a=areaName(e.area);
  return `<div class="tags">${e.star?'<span class="tg hi">★ Destaque</span>':''}<span class="tg p">Participantes: <b>${g.length?esc(g.join(', ')):'a definir'}</b></span><span class="tg ty" style="--c:${col(t.color)}">${esc(t.name)}</span><span class="tg">Responsável: ${esc(a||'a definir')}</span>${tagNames(e).map(n=>`<span class="tg et">${esc(n)}</span>`).join('')}</div>`}
 function card(e){const t=typ(e.type);
  return `<article class="card${e.star?' hi':''}${S.admin&&e.review?' rev':''}" style="--c:${col(t.color)}"><button type="button" class="cbody" data-id="${esc(e.id)}">${tagRow(e)}<h3>${e.star?'<span class="star">★</span> ':''}${esc(e.title)}</h3><p class="meta"><span>${esc(when(e))}</span><span>${icon(e.mode)}${esc(MODES[e.mode]||'Formato a definir')}${e.address?' · '+esc(e.address):''}</span></p></button><button type="button" class="btn sm" data-sub="${esc(e.id)}">Me avise</button></article>`}
 function rList(){
- const y=S.cur.getFullYear(),m=S.cur.getMonth(),f=hasFilter(),t=iso(new Date());
+ const y=S.cur.getFullYear(),m=S.cur.getMonth(),f=hasFilter();
  const a=f?(S.from&&S.from>B0?S.from:B0):iso(new Date(y,m,1)),b=f?(S.to&&S.to<B1?S.to:B1):iso(new Date(y,m+1,0));
+ return listHTML(a,b,f)}
+function listHTML(a,b,f){const t=iso(new Date());
  const evs=S.ev.filter(e=>match(e)&&e.date<=b&&evEnd(e)>=a).sort((p,q)=>p.date.localeCompare(q.date)||sortEv(p,q));
  if(!evs.length)return `<div class="empty">${S.loaded?(f?'Nenhuma data com os filtros escolhidos.':'Nenhuma data neste mês.'):'Carregando…'}</div>`;
  const g=new Map();for(const e of evs){const k=e.date<a?a:e.date;if(!g.has(k))g.set(k,[]);g.get(k).push(e)}
@@ -707,6 +759,7 @@ $('fBody').addEventListener('input',e=>{const el=e.target,f=el.dataset.f;if(!f)r
  else S[f]=el.value;
  autoJump();render()});
 $('bPdf').onclick=pdfDlg;
+$('fTog').onclick=()=>{const b=$('fTog').closest('.fbox'),o=b.classList.toggle('open');$('fTog').setAttribute('aria-expanded',String(o))};
 $('bAdmin').onclick=()=>{if(!S.auth){toast('O calendário ainda não está conectado ao banco.');return}login()};
 $('bOut').onclick=()=>{S.auth&&S.auth.signOut()};
 $('bImp').onclick=importSeed;
