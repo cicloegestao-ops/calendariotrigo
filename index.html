@@ -730,6 +730,7 @@ function toast(msg,undo){const t=$('toast');t.innerHTML='';const s=document.crea
  if(undo){const b=document.createElement('button');b.type='button';b.textContent='Desfazer';b.onclick=()=>{t.hidden=true;undo()};t.appendChild(b)}
  t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,undo?7000:3500)}
 document.addEventListener('click',e=>{const t=e.target;if(t.closest('dialog form#fCfg'))return;let n;
+ if(innerWidth<=760&&(n=t.closest('.cell[data-cell]'))){dayList(n.dataset.cell);return}
  if(n=t.closest('[data-v]')){S.view=n.dataset.v;autoJump();render();return}
  if(n=t.closest('[data-goto]')){const k=n.dataset.goto;S.cur=new Date(+k.slice(0,4),+k.slice(5)-1,1);if(S.view==='lista')S.view='mes';render();if(S.view==='ano'){const sec=document.querySelector(`[data-month="${+k.slice(5)-1}"]`);sec&&sec.closest('section').scrollIntoView({block:'start'})}return}
  if(n=t.closest('[data-fadd]')){const k=n.dataset.fadd;S.F.push(k);if(k==='destaque')S.star=true;renderFilters();autoJump();render();const c=$('fBody').querySelector(`[data-frm="${k}"]`)?.parentElement.querySelector('input,select');if(c&&k!=='tipo'&&k!=='part')c.focus();return}
